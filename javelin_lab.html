@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2338bdf8'/%3E%3C/svg%3E">
+<title>Javelin Throw Lab 3D — รัฐภูมิ</title>
+<style>
+  :root{
+    --bg:#020617; --s1:#0f172a; --s2:#1e293b; --s3:#334155; --s4:#475569;
+    --acc:#38bdf8; --acc2:#0ea5e9; --mag:#ec4899; --ok:#22c55e;
+    --txt:#e2e8f0; --mut:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:"Noto Sans Thai","Sarabun","Segoe UI",system-ui,-apple-system,sans-serif;}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:9px 16px;background:linear-gradient(90deg,#0f172a 0%,#020617 70%);border-bottom:1px solid var(--s2)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--acc),var(--mag));display:grid;place-items:center;
+    font-weight:800;color:#020617;font-size:18px}
+  h1{font-size:16px;margin:0;letter-spacing:.3px;white-space:nowrap}
+  .sub{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .credit{font-size:12px;padding:5px 12px;border-radius:999px;border:1px solid var(--s3);
+    background:var(--s1);color:var(--acc);white-space:nowrap;display:flex;gap:6px;align-items:center}
+  .credit b{color:var(--txt)}
+  .credit .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  main.layout{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+  .stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .viewport{position:relative;flex:1 1 auto;min-height:0;background:#0b1220;overflow:hidden}
+  .viewport canvas{position:absolute;inset:0;display:block;touch-action:none}
+  .hud{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;z-index:2}
+  .pill{font-size:12px;font-weight:700;letter-spacing:.8px;padding:5px 11px;border-radius:999px;
+    border:1px solid var(--s3);background:rgba(15,23,42,.82);color:var(--mut);display:flex;align-items:center;gap:6px}
+  .pill .d{width:8px;height:8px;border-radius:50%;background:var(--s4)}
+  .pill.on{color:#020617;background:var(--acc);border-color:var(--acc)}
+  .pill.on .d{background:#020617}
+  .pill.valid{background:var(--ok);border-color:var(--ok);color:#020617}
+  .pill.foul{background:var(--mag);border-color:var(--mag);color:#fff}
+  .pill.wind{color:var(--acc);margin-left:auto}
+  .pill.wind .arrow{display:inline-block;transition:transform .3s}
+  .overlay-msg{position:absolute;inset:0;display:none;place-items:center;z-index:5;background:rgba(2,6,23,.88);text-align:center;padding:24px}
+  .overlay-msg .box{max-width:460px;background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:20px 22px}
+  .overlay-msg h3{margin:0 0 8px;color:var(--acc)}
+  .overlay-msg p{margin:0;color:var(--mut);font-size:14px;line-height:1.6}
+  .overlay-msg.show{display:grid}
+  .cambar{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;
+    background:var(--s1);border-top:1px solid var(--s2)}
+  .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:2px;border-radius:9px;background:#0b1220;border:1px solid #172033}
+  .grp .lbl{font-size:10.5px;color:var(--mut);padding:0 6px;text-transform:uppercase;letter-spacing:.6px}
+  .btn{background:var(--s2);border:1px solid var(--s3);color:var(--txt);border-radius:7px;
+    padding:6px 10px;font-size:12px;font-family:inherit;cursor:pointer;line-height:1.2;transition:background .15s,border-color .15s}
+  .btn:hover{border-color:var(--acc)}
+  .btn.active{background:var(--acc);border-color:var(--acc);color:#020617;font-weight:700}
+  .btn.primary{background:linear-gradient(135deg,var(--acc2),var(--acc));border:none;color:#020617;font-weight:800}
+  .btn.mag{background:transparent;border:1px solid var(--mag);color:#f9a8d4;font-weight:700}
+  .btn.mag:hover{background:rgba(236,72,153,.15)}
+  .btn.ok{background:transparent;border:1px solid var(--ok);color:#86efac;font-weight:700}
+  .btn.wide{width:100%;padding:10px;font-size:14px}
+  .sidebar{overflow-y:auto;background:var(--s1);border-left:1px solid var(--s2);padding:12px 14px 24px;min-height:0}
+  .sidebar::-webkit-scrollbar{width:8px}
+  .sidebar::-webkit-scrollbar-thumb{background:var(--s3);border-radius:4px}
+  .sec{margin-bottom:14px}
+  .sec-title{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--mut);margin:0 0 7px;font-weight:700}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .card{background:var(--s2);border:1px solid var(--s3);border-radius:10px;padding:10px 12px}
+  .card.phase{border-left:3px solid var(--acc)}
+  .card.coach{border-left:3px solid var(--mag)}
+  .card .k{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+  .card .t{font-size:14px;font-weight:700;color:var(--acc);margin:2px 0 4px}
+  .card.coach .t{color:var(--mag)}
+  .card .b{font-size:12.5px;line-height:1.55;color:#cbd5e1;margin:0}
+  .card .drill{font-size:12px;line-height:1.5;color:#86efac;margin-top:6px}
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .metric{background:var(--s2);border:1px solid var(--s3);border-radius:10px;padding:9px 11px}
+  .metric .k{font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.7px}
+  .metric .v{font-size:22px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums;line-height:1.25}
+  .metric .v small{font-size:11px;color:var(--mut);font-weight:600;margin-left:2px}
+  .metric.foul .v{color:var(--mag)}
+  .metric.mag .v{color:var(--mag)}
+  .sliders{display:flex;flex-direction:column;gap:9px}
+  .sl .top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px}
+  .sl .name{font-weight:700;color:#e2e8f0}
+  .sl .name span{font-weight:400;color:var(--mut);font-size:11px;margin-left:5px}
+  .sl .val{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:700;font-size:12px}
+  .sl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--acc) 0%,var(--acc) var(--pct,50%),#0b1220 var(--pct,50%),#0b1220 100%);
+    outline:none;margin:5px 0 0;border:1px solid #1e293b}
+  .sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+    background:#e2e8f0;border:3px solid var(--acc);cursor:pointer;box-shadow:0 0 6px rgba(56,189,248,.6)}
+  .sl input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#e2e8f0;border:3px solid var(--acc);cursor:pointer}
+  .toggles{display:flex;flex-wrap:wrap;gap:8px}
+  .tg{display:flex;align-items:center;gap:7px;font-size:12.5px;background:var(--s2);border:1px solid var(--s3);
+    border-radius:8px;padding:6px 10px;cursor:pointer;user-select:none}
+  .tg input{accent-color:var(--acc);width:15px;height:15px;margin:0}
+  .sw{display:inline-block;width:14px;height:4px;border-radius:2px;margin-left:2px}
+  .chartbox{background:#0b1220;border:1px solid var(--s3);border-radius:10px;padding:8px}
+  #chart{display:block;width:100%;height:175px}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);margin-top:6px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  footer{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:6px 16px;font-size:12px;color:var(--mut);background:#01040f;border-top:1px solid var(--s2)}
+  footer .credit{padding:3px 10px;font-size:11.5px}
+  @media (max-width:900px){
+    body{overflow:auto;height:auto}
+    main.layout{grid-template-columns:1fr;height:auto}
+    .stage{height:70vh;min-height:420px}
+    .sidebar{border-left:none;border-top:1px solid var(--s2);overflow:visible}
+    header{flex-wrap:wrap}
+    h1{font-size:14px}
+    .sub{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">J</div>
+    <div style="min-width:0">
+      <h1>Javelin Throw Lab 3D</h1>
+      <div class="sub">ห้องปฏิบัติการพลศาสตร์การพุ่งทวนสากล · Biomechanics &amp; Aerodynamics</div>
+    </div>
+  </div>
+  <div class="credit"><span class="dot"></span>สร้างโดย <b>รัฐภูมิ</b></div>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div class="viewport" id="viewport">
+      <div class="hud">
+        <div class="pill" id="pReady"><span class="d"></span>READY</div>
+        <div class="pill" id="pThrow"><span class="d"></span>THROWING</div>
+        <div class="pill" id="pAir"><span class="d"></span>IN THE AIR</div>
+        <div class="pill" id="pValid"><span class="d"></span>VALID</div>
+        <div class="pill wind" id="pWind"><span class="arrow" id="windArrow">➜</span><span id="windTxt">ลมนิ่ง 0.0 m/s</span></div>
+      </div>
+      <div class="overlay-msg" id="overlay"><div class="box"><h3 id="ovTitle"></h3><p id="ovText"></p></div></div>
+    </div>
+    <div class="cambar">
+      <div class="grp" id="camGrp">
+        <span class="lbl">Camera</span>
+        <button class="btn active" data-cam="follow">Follow</button>
+        <button class="btn" data-cam="side">SIDE</button>
+        <button class="btn" data-cam="behind">BEHIND</button>
+        <button class="btn" data-cam="down">DOWN SECTOR</button>
+        <button class="btn" data-cam="over">OVERHEAD</button>
+      </div>
+      <div class="grp">
+        <span class="lbl">Zoom</span>
+        <button class="btn" id="btnZoomIn" title="ซูมเข้า">+</button>
+        <button class="btn" id="btnZoomOut" title="ซูมออก">−</button>
+      </div>
+      <div class="grp" id="spdGrp">
+        <span class="lbl">Speed</span>
+        <button class="btn active" data-speed="1">1x</button>
+        <button class="btn" data-speed="0.5">0.5x</button>
+        <button class="btn" data-speed="0.25">0.25x</button>
+        <button class="btn" data-speed="0.125">0.125x</button>
+      </div>
+      <div class="grp">
+        <button class="btn" id="btnReplay">⟲ รีเพลย์</button>
+        <button class="btn ok" id="btnSkip">SKIP TO RESULT ⇥</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sidebar">
+    <div class="sec row2">
+      <button class="btn primary wide" id="btnThrow">จำลองการพุ่ง ▶</button>
+      <button class="btn mag wide" id="btnOpt">หามุมที่ดีที่สุดอัตโนมัติ ⚡</button>
+    </div>
+
+    <div class="sec">
+      <div class="card phase">
+        <div class="k">Current Phase</div>
+        <div class="t" id="phaseName">READY</div>
+        <p class="b" id="phaseCue">ตั้งท่าเตรียมพร้อม ปรับตัวเลื่อนทางขวาแล้วกด “จำลองการพุ่ง”</p>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="card coach">
+        <div class="k">Thai Coaching Engine · จุดที่ต้องแก้มากที่สุด</div>
+        <div class="t" id="coachTitle">—</div>
+        <p class="b" id="coachText"></p>
+        <div class="drill" id="coachDrill"></div>
+      </div>
+    </div>
+
+    <div class="sec metrics">
+      <div class="metric" id="mMarkBox"><div class="k">Mark</div><div class="v" id="mMark">0.00<small>m</small></div></div>
+      <div class="metric"><div class="k">Release Speed</div><div class="v" id="mSpeed">0.0<small>m/s</small></div></div>
+      <div class="metric"><div class="k">Release Angle</div><div class="v" id="mAngle">38.0<small>°</small></div></div>
+      <div class="metric mag"><div class="k">Apex</div><div class="v" id="mApex">0.0<small>m</small></div></div>
+    </div>
+
+    <div class="sec">
+      <p class="sec-title">Technical Dials</p>
+      <div class="sliders" id="sliders"></div>
+    </div>
+
+    <div class="sec">
+      <p class="sec-title">3D Biomechanics Guides</p>
+      <div class="toggles">
+        <label class="tg"><input type="checkbox" id="gCG" checked> CG vertical line <span class="sw" style="background:#22c55e"></span></label>
+        <label class="tg"><input type="checkbox" id="gAxis" checked> Javelin axis <span class="sw" style="background:#38bdf8"></span></label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <p class="sec-title">Release Angle vs Distance</p>
+      <div class="chartbox">
+        <canvas id="chart"></canvas>
+        <div class="legend">
+          <span><i style="background:#38bdf8"></i>ระยะทาง (m)</span>
+          <span><i style="background:#ec4899"></i>มุมปัจจุบัน</span>
+          <span><i style="background:#22c55e"></i>มุมดีที่สุด</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span>Javelin Throw Lab 3D · โมเดลพลศาสตร์ทวน (RK/Euler, drag + lift, wind) เพื่อการฝึกสอน</span>
+  <span class="credit"><span class="dot"></span>รัฐภูมิ</span>
+</footer>
+
+<script>
+/* =====================================================================
+   JAVELIN THROW LAB 3D — application core
+   ===================================================================== */
+function startJavelinApp(){
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const clamp01 = v=>clamp(v,0,1);
+const smooth = (a,b,x)=>{const t=clamp01((x-a)/(b-a));return t*t*(3-2*t);};
+const lerp = (a,b,t)=>a+(b-a)*t;
+const DEG = Math.PI/180;
+
+/* ------------------------------ DIALS ------------------------------ */
+const D = {
+  approach:0.68, withdrawal:0.70, impulse:0.70, plant:0.70, block:0.70,
+  plantSpot:0.55, hipDrive:0.65, lateArm:0.60, point:0.20,
+  releaseAngle:38, wind:0
+};
+const SLIDER_DEFS = [
+  {k:'approach',   n:'Approach Speed', h:'ความเร็ววิ่งเข้า',    min:0,   max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'withdrawal', n:'Withdrawal',     h:'ดึงแขนถอยหลัง',       min:0,   max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'impulse',    n:'Impulse Stride', h:'ก้าวกระตุ้น/Crossover',min:0,  max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'plant',      n:'Plant',          h:'คุณภาพการปลูกเท้า',   min:0,   max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'block',      n:'Block',          h:'ความแข็งขาหน้า',      min:0,   max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'plantSpot',  n:'Plant Spot',     h:'ใกล้เส้นฟาวล์',       min:0,   max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'hipDrive',   n:'Hip Drive',      h:'สะโพกนำ',             min:0,   max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'lateArm',    n:'Late Arm',       h:'แขนค้างช้า (whip)',   min:0,   max:1,   step:0.01, f:v=>v.toFixed(2)},
+  {k:'point',      n:'Point / AoA',    h:'กระดกปลายทวน',        min:-1,  max:1,   step:0.01, f:v=>(v>0?'+':'')+v.toFixed(2)},
+  {k:'releaseAngle',n:'Release Angle', h:'มุมปล่อย',            min:20,  max:50,  step:0.5,  f:v=>v.toFixed(1)+'°'},
+  {k:'wind',       n:'Wind',           h:'ลม (+ หลัง / − ต้าน)',min:-5,  max:5,   step:0.1,  f:v=>(v>0?'+':'')+v.toFixed(1)+' m/s'}
+];
+const sliderEls = {};
+(function buildSliders(){
+  const host = $('sliders');
+  SLIDER_DEFS.forEach(def=>{
+    const row=document.createElement('div'); row.className='sl';
+    row.innerHTML = '<div class="top"><span class="name">'+def.n+'<span>'+def.h+'</span></span><span class="val"></span></div>'+
+      '<input type="range" min="'+def.min+'" max="'+def.max+'" step="'+def.step+'" value="'+D[def.k]+'">';
+    const inp=row.querySelector('input'), val=row.querySelector('.val');
+    function paint(){ val.textContent=def.f(parseFloat(inp.value)); inp.style.setProperty('--pct', ((inp.value-def.min)/(def.max-def.min)*100)+'%'); }
+    inp.addEventListener('input',()=>{ D[def.k]=parseFloat(inp.value); paint(); onDialsChanged(def.k); });
+    paint(); host.appendChild(row);
+    sliderEls[def.k]={inp,val,paint};
+  });
+})();
+function syncSlider(k){ const s=sliderEls[k]; s.inp.value=D[k]; s.paint(); }
+
+/* ------------------------------ SCENE ------------------------------ */
+const viewport=$('viewport');
+let renderer;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+}catch(e){
+  $('ovTitle').textContent='เบราว์เซอร์ไม่รองรับ WebGL';
+  $('ovText').textContent='กรุณาเปิดด้วยเบราว์เซอร์รุ่นใหม่ที่เปิดใช้งาน WebGL';
+  $('overlay').classList.add('show'); return;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
+renderer.outputEncoding = THREE.LinearEncoding;
+viewport.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b1220);
+scene.fog=new THREE.Fog(0x0b1220,70,260);
+
+const camera=new THREE.PerspectiveCamera(50, viewport.clientWidth/Math.max(1,viewport.clientHeight), 0.1, 700);
+const controls=new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=0.09;
+controls.minDistance=1.2; controls.maxDistance=120; controls.maxPolarAngle=Math.PI*0.495;
+controls.enablePan=true;
+
+scene.add(new THREE.HemisphereLight(0xc7d9f5, 0x0f172a, 0.35));
+const sun=new THREE.DirectionalLight(0xfff7e8,1.15); sun.position.set(-30,50,-20); scene.add(sun);
+const rim=new THREE.DirectionalLight(0x38bdf8,0.35); rim.position.set(30,20,40); scene.add(rim);
+
+/* materials */
+const MAT = {
+  left:  new THREE.MeshStandardMaterial({color:0xec4899,roughness:0.5,metalness:0.08}),
+  leftD: new THREE.MeshStandardMaterial({color:0xbe185d,roughness:0.55,metalness:0.05}),
+  right: new THREE.MeshStandardMaterial({color:0x0f172a,roughness:0.6,metalness:0.15}),
+  right2:new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.55,metalness:0.15}),
+  light: new THREE.MeshStandardMaterial({color:0xe2e8f0,roughness:0.4,metalness:0.1}),
+  light2:new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:0.45,metalness:0.1}),
+  accent:new THREE.MeshStandardMaterial({color:0x38bdf8,roughness:0.35,metalness:0.3}),
+  steel: new THREE.MeshStandardMaterial({color:0x94a3b8,roughness:0.3,metalness:0.85}),
+  shaft: new THREE.MeshStandardMaterial({color:0xa5b4c8,roughness:0.35,metalness:0.7}),
+  grip:  new THREE.MeshStandardMaterial({color:0x334155,roughness:0.9,metalness:0}),
+  shoeL:new THREE.MeshStandardMaterial({color:0xec4899,roughness:0.5,metalness:0.05}),
+  shoeR:new THREE.MeshStandardMaterial({color:0x1e293b,roughness:0.5,metalness:0.1})
+};
+
+/* ------------------------------ WORLD ------------------------------ */
+const world=new THREE.Group(); scene.add(world);
+const FOUL_Z = 0;             // foul line at z = 0, throw direction = +Z
+(function buildWorld(){
+  // grass stripes
+  const g1=new THREE.MeshStandardMaterial({color:0x0a3b22,roughness:1});
+  const g2=new THREE.MeshStandardMaterial({color:0x07301b,roughness:1});
+  for(let i=0;i<22;i++){
+    const len=10, z0=-40+i*len;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(110,len), (i%2)?g1:g2);
+    m.rotation.x=-Math.PI/2; m.position.set(0,0,z0+len/2); world.add(m);
+  }
+  // runway
+  const runway=new THREE.Mesh(new THREE.PlaneGeometry(1.22,40), new THREE.MeshStandardMaterial({color:0x7f1d1d,roughness:0.95}));
+  runway.rotation.x=-Math.PI/2; runway.position.set(0,0.01,-20); world.add(runway);
+  const laneMat=new THREE.MeshBasicMaterial({color:0xf1f5f9});
+  [-0.61,0.61].forEach(x=>{ const l=new THREE.Mesh(new THREE.PlaneGeometry(0.06,40),laneMat); l.rotation.x=-Math.PI/2; l.position.set(x,0.015,-20); world.add(l); });
+  // start line
+  const start=new THREE.Mesh(new THREE.PlaneGeometry(1.22,0.1),new THREE.MeshBasicMaterial({color:0x38bdf8}));
+  start.rotation.x=-Math.PI/2; start.position.set(0,0.016,-38); world.add(start);
+  // foul line
+  const foul=new THREE.Mesh(new THREE.PlaneGeometry(4.2,0.18),laneMat);
+  foul.rotation.x=-Math.PI/2; foul.position.set(0,0.017,0.05); world.add(foul);
+  // sector lines
+  const half=29*DEG, maxZ=110;
+  const secMat=new THREE.LineBasicMaterial({color:0xe2e8f0,transparent:true,opacity:0.45});
+  const secGeo=new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0,0.02,0), new THREE.Vector3(Math.tan(half)*maxZ,0.02,maxZ),
+    new THREE.Vector3(0,0.02,0), new THREE.Vector3(-Math.tan(half)*maxZ,0.02,maxZ)]);
+  world.add(new THREE.LineSegments(secGeo,secMat));
+  // distance markers every 10 m
+  const markMat=new THREE.LineBasicMaterial({color:0xf8fafc,transparent:true,opacity:0.55});
+  for(let d=10; d<=100; d+=10){
+    const w=Math.tan(half)*d;
+    const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-w,0.02,d),new THREE.Vector3(w,0.02,d)]);
+    world.add(new THREE.Line(geo,markMat));
+    const s=makeLabel(d+' m','#e2e8f0'); s.position.set(w+1.8,0.7,d); world.add(s);
+  }
+  const zero=makeLabel('0 m','#f1f5f9'); zero.position.set(-3.2,0.7,0); world.add(zero);
+  // reference distance flag (moved to best mark)
+  const flag=new THREE.Group();
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,2.6,8),new THREE.MeshStandardMaterial({color:0x64748b})); pole.position.y=1.3; flag.add(pole);
+  const cloth=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.45),new THREE.MeshBasicMaterial({color:0xfacc15,side:THREE.DoubleSide}));
+  cloth.position.set(0.42,2.3,0); flag.add(cloth);
+  const fl=makeLabel('REF','#facc15'); fl.position.set(0.2,2.85,0); flag.add(fl);
+  flag.position.set(-2.2,0,50); world.add(flag); world.userData.refFlag=flag;
+})();
+function makeLabel(text,color){
+  const c=document.createElement('canvas'); c.width=512; c.height=128;
+  const g=c.getContext('2d'); g.font='bold 64px sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  g.lineWidth=8; g.strokeStyle='rgba(2,6,23,0.85)'; g.strokeText(text,256,64);
+  g.fillStyle=color||'#e2e8f0'; g.fillText(text,256,64);
+  const tex=new THREE.CanvasTexture(c); tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  sp.scale.set(2.4,0.6,1); return sp;
+}
+
+/* ------------------------------ MANNEQUIN ------------------------------ */
+function tapered(rTop,rBottom,len,mat,seg){
+  const g=new THREE.CylinderGeometry(rTop,rBottom,len,seg||18,1); g.translate(0,-len/2,0);
+  const m=new THREE.Mesh(g,mat); m.castShadow=false; return m;
+}
+function joint(r,mat){ return new THREE.Mesh(new THREE.SphereGeometry(r,20,14),mat); }
+function halfCyl(rTop,rBottom,len,mat,side){
+  // side 'R' -> +X half, 'L' -> -X half (local frame: left = -X, forward = -Z)
+  const ts = (side==='R') ? 0 : Math.PI;
+  const g=new THREE.CylinderGeometry(rTop,rBottom,len,18,1,false,ts,Math.PI); g.translate(0,len/2,0);
+  return new THREE.Mesh(g,mat);
+}
+function grp(parent,x,y,z){ const g=new THREE.Group(); g.position.set(x||0,y||0,z||0); parent.add(g); return g; }
+
+const J={};
+function buildAthlete(){
+  const root=new THREE.Group(); scene.add(root); J.root=root;
+  const pose=new THREE.Group(); pose.rotation.y=Math.PI; root.add(pose); J.pose=pose; // local -Z -> world +Z
+
+  const pelvis=grp(pose,0,0.98,0); J.pelvis=pelvis;
+  // contoured hips (two-tone halves, flattened front-to-back)
+  const hipsL=halfCyl(0.17,0.155,0.20,MAT.left,'L'); hipsL.position.y=-0.13; hipsL.scale.z=0.82; pelvis.add(hipsL);
+  const hipsR=halfCyl(0.17,0.155,0.20,MAT.right,'R'); hipsR.position.y=-0.13; hipsR.scale.z=0.82; pelvis.add(hipsR);
+  const hipCap=joint(0.135,MAT.right2); hipCap.scale.set(1.2,0.75,0.85); hipCap.position.y=-0.115; pelvis.add(hipCap);
+
+  const spine=grp(pelvis,0,0.07,0); J.spine=spine;
+  const lowL=halfCyl(0.14,0.15,0.19,MAT.left,'L'); lowL.scale.z=0.8; spine.add(lowL);
+  const lowR=halfCyl(0.14,0.15,0.19,MAT.right,'R'); lowR.scale.z=0.8; spine.add(lowR);
+
+  const rib=grp(spine,0,0.19,0); J.rib=rib;
+  const ribL=halfCyl(0.175,0.135,0.42,MAT.left,'L'); ribL.scale.z=0.82; rib.add(ribL);
+  const ribR=halfCyl(0.175,0.135,0.42,MAT.right,'R'); ribR.scale.z=0.82; rib.add(ribR);
+  const chestCap=new THREE.Mesh(new THREE.SphereGeometry(0.175,22,12,0,Math.PI*2,0,Math.PI/2),MAT.right2);
+  chestCap.position.y=0.42; chestCap.scale.set(1,0.32,0.82); rib.add(chestCap);
+  const sternum=new THREE.Mesh(new THREE.BoxGeometry(0.018,0.36,0.02),MAT.light2); sternum.position.set(0,0.2,-0.142); rib.add(sternum);
+
+  const neck=grp(rib,0,0.42,0); J.neck=neck;
+  const neckMesh=tapered(0.052,0.062,0.1,MAT.light,12); neck.add(neckMesh);
+  const head=grp(neck,0,0.08,0); J.head=head;
+  const skull=joint(0.105,MAT.light); skull.scale.set(0.9,1.08,1.0); skull.position.y=0.1; head.add(skull);
+  const jaw=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.06,0.1),MAT.light2); jaw.position.set(0,0.03,-0.03); head.add(jaw);
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(0.022,0.06,10),MAT.light2);
+  nose.rotation.x=-Math.PI/2; nose.position.set(0,0.09,-0.105); head.add(nose);
+  const brow=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.018,0.02),MAT.right); brow.position.set(0,0.13,-0.088); head.add(brow);
+
+  function arm(side){
+    const sgn = side==='L' ? -1 : 1;
+    const matU = side==='L'?MAT.left:MAT.right;
+    const matF = side==='L'?MAT.leftD:MAT.right2;
+    const clav=grp(rib,sgn*0.15,0.365,0);
+    const cap=joint(0.07,MAT.light); cap.scale.set(1.1,0.9,1); clav.add(cap);
+    const sh=grp(clav,sgn*0.075,0,0);
+    sh.add(joint(0.06,MAT.light));
+    sh.add(tapered(0.055,0.043,0.31,matU));
+    const el=grp(sh,0,-0.31,0);
+    el.add(joint(0.045,MAT.light));
+    el.add(tapered(0.042,0.032,0.28,matF));
+    const hd=grp(el,0,-0.28,0);
+    hd.add(joint(0.04,MAT.light));
+    const palm=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.1,0.07),MAT.light); palm.position.y=-0.05; hd.add(palm);
+    return {clav,sh,el,hd};
+  }
+  const aL=arm('L'), aR=arm('R');
+  J.lClav=aL.clav; J.lSh=aL.sh; J.lEl=aL.el; J.lHand=aL.hd;
+  J.rClav=aR.clav; J.rSh=aR.sh; J.rEl=aR.el; J.rHand=aR.hd;
+
+  function leg(side){
+    const sgn = side==='L' ? -1 : 1;
+    const matU = side==='L'?MAT.left:MAT.right;
+    const matF = side==='L'?MAT.leftD:MAT.right2;
+    const matShoe = side==='L'?MAT.shoeL:MAT.shoeR;
+    const sock=grp(pelvis,sgn*0.105,-0.115,0);
+    sock.add(joint(0.078,MAT.light));
+    const th=grp(sock,0,0,0);
+    th.add(tapered(0.095,0.068,0.47,matU));
+    const kn=grp(th,0,-0.47,0);
+    kn.add(joint(0.064,MAT.light));
+    kn.add(tapered(0.062,0.044,0.45,matF));
+    const ft=grp(kn,0,-0.45,0);
+    ft.add(joint(0.044,MAT.light));
+    const shoe=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.075,0.26),matShoe); shoe.position.set(0,-0.04,-0.06); ft.add(shoe);
+    const toe=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,8),MAT.light); toe.scale.set(1,0.72,1); toe.position.set(0,-0.042,-0.19); ft.add(toe);
+    const heel=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),MAT.light2); heel.scale.set(1,0.9,1); heel.position.set(0,-0.03,0.045); ft.add(heel);
+    return {sock,th,kn,ft};
+  }
+  const lL=leg('L'), lR=leg('R');
+  J.lHip=lL.sock; J.lTh=lL.th; J.lKn=lL.kn; J.lFt=lL.ft;
+  J.rHip=lR.sock; J.rTh=lR.th; J.rKn=lR.kn; J.rFt=lR.ft;
+  root.scale.setScalar(0.95);
+}
+buildAthlete();
+
+/* ------------------------------ JAVELIN ------------------------------ */
+function buildJavelinMesh(){
+  const g=new THREE.Group();
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.012,2.62,12),MAT.shaft);
+  shaft.rotation.x=Math.PI/2; g.add(shaft);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(0.013,0.14,12),MAT.steel);
+  tip.rotation.x=Math.PI/2; tip.position.z=1.38; g.add(tip);
+  const collar=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.04,12),MAT.steel);
+  collar.rotation.x=Math.PI/2; collar.position.z=1.31; g.add(collar);
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(0.023,0.023,0.26,12),MAT.grip);
+  grip.rotation.x=Math.PI/2; g.add(grip);
+  const cord=new THREE.Mesh(new THREE.TorusGeometry(0.02,0.006,6,14),MAT.accent); cord.position.z=-1.31; g.add(cord);
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(0.016,0.05,10),MAT.steel);
+  tail.rotation.x=-Math.PI/2; tail.position.z=-1.33; g.add(tail);
+  return g;
+}
+const heldJavelin=buildJavelinMesh(); scene.add(heldJavelin);
+
+/* ------------------------------ GUIDES ------------------------------ */
+const cgLine=(function(){ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+  return new THREE.Line(g,new THREE.LineDashedMaterial({color:0x22c55e,dashSize:0.12,gapSize:0.08})); })();
+const cgMarker=joint(0.07,new THREE.MeshBasicMaterial({color:0x22c55e}));
+scene.add(cgLine); scene.add(cgMarker);
+const axisLine=(function(){ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+  return new THREE.Line(g,new THREE.LineBasicMaterial({color:0x38bdf8})); })();
+scene.add(axisLine);
+
+/* ------------------------------ POSE KEYFRAMES ------------------------------ */
+/* local frame: left = -X, forward = -Z ; rx>0 = lean back / limb forward */
+const POSE_KEYS=['pelvis','spine','rib','neck','head','lS','lE','rS','rE','lH','lK','rH','rK'];
+function blankPose(){
+  const P={};
+  P.pelvis=[0,0,0,0]; P.spine=[0,0,0]; P.rib=[0,0,0]; P.neck=[0,0]; P.head=[0,0];
+  P.lS=[0,0,0]; P.lE=[0.25]; P.rS=[0,0,0]; P.rE=[0.25];
+  P.lH=[0,0,0]; P.lK=[-0.08]; P.rH=[0,0,0]; P.rK=[-0.08];
+  return P;
+}
+function mk(o){ const P=blankPose(); for(const k in o) P[k]=o[k].slice(); return P; }
+
+function makeKeys(){
+  const wd=D.withdrawal, la=D.lateArm, hip=D.hipDrive, imp=D.impulse, pl=D.plant;
+  const keys=[];
+  // READY stance
+  keys.push({p:0, P:mk({
+    pelvis:[0.02,0.05,0,0.0], spine:[-0.04,0.05,0], rib:[0,-0.25,0], neck:[0,0.2], head:[0,0.1],
+    lS:[0.25,0,-0.18], lE:[0.3], rS:[0.25,0.15,0.55], rE:[1.3],
+    lH:[0.12,0,0.05], lK:[-0.2], rH:[-0.1,0,0.05], rK:[-0.18]
+  })});
+  // approach stride (left leg forward)
+  keys.push({p:0.12, P:mk({
+    pelvis:[0.05,0.02,0,0.0], spine:[-0.08,0.03,0], rib:[0.02,-0.2-0.2*wd,0], neck:[0,0.2], head:[0,0.1],
+    lS:[0.9,0,-0.3], lE:[0.8], rS:[0.3,0.2,0.6+0.3*wd], rE:[1.35+0.3*wd],
+    lH:[0.45,0,0], lK:[-0.3], rH:[-0.4,0,0], rK:[-0.7]
+  })});
+  // crossover step (right leg crosses)
+  keys.push({p:0.30, P:mk({
+    pelvis:[0.06,0.08,0,0.02], spine:[-0.02,0.05,0], rib:[0.0,-0.3-0.25*wd,0], neck:[-0.05,0.25], head:[-0.05,0.15],
+    lS:[0.5,0,-0.45], lE:[0.6], rS:[0.3,0.25,0.75+0.3*wd], rE:[1.5+0.3*wd],
+    lH:[-0.4,0,0], lK:[-0.8], rH:[0.55,-0.15,-0.15*(1-0.5*imp)], rK:[-0.6-0.3*imp]
+  })});
+  // trunk leans back, left leg reaching to plant
+  keys.push({p:0.50, P:mk({
+    pelvis:[0.0,0.15,0,0.0], spine:[0.28,0.1,0], rib:[0.12,-0.4-0.15*wd,0], neck:[-0.2,0.3], head:[-0.15,0.2],
+    lS:[0.6,0,-0.85], lE:[0.6], rS:[0.1,0.3,1.05+0.25*wd], rE:[1.5],
+    lH:[0.7,0,0], lK:[-0.6+0.15*pl], rH:[-0.6,0,0.1], rK:[-0.5]
+  })});
+  // bow / C-position, front foot planted
+  const collapse=(1-D.block);
+  keys.push({p:0.66, P:mk({
+    pelvis:[-0.05,0.18+0.32*hip,0,-0.02-0.07*collapse], spine:[0.33,0.05,0], rib:[0.2,-0.5+0.3*hip-0.15*wd,0],
+    neck:[-0.2,0.35], head:[-0.15,0.25],
+    lS:[0.9,0,-0.95], lE:[0.35], rS:[-0.35,0.2,1.25+0.15*wd], rE:[1.75+0.3*wd],
+    lH:[0.5,0,0], lK:[-0.15-0.45*collapse+0.05*pl], rH:[-0.5,0,0.1], rK:[-1.0]
+  })});
+  // release: high elbow whip
+  keys.push({p:0.74, P:mk({
+    pelvis:[-0.1,0.0,0,-0.03-0.09*collapse], spine:[0.14,-0.1,0.05], rib:[0.04,0.05,0.05], neck:[-0.15,0.05], head:[-0.1,0.05],
+    lS:[-0.6,0,-0.75], lE:[0.8], rS:[(86+D.releaseAngle)*DEG+0.2*la,-0.2,0.14-0.1*la], rE:[0.05],
+    lH:[0.35,0,0], lK:[-0.05-0.42*collapse+0.03*pl], rH:[0.8,0,0.2], rK:[-1.3]
+  })});
+  // reverse follow-through
+  keys.push({p:0.85, P:mk({
+    pelvis:[-0.05,-0.2,0,-0.05], spine:[-0.42,-0.3,0.1], rib:[-0.22,-0.3,0.1], neck:[0.2,0], head:[0.1,0],
+    lS:[-0.9,0,-0.4], lE:[0.6], rS:[0.6,-1.0,0.2], rE:[1.0],
+    lH:[-0.6,0,0], lK:[-1.1], rH:[0.5,0,0.1], rK:[-0.35]
+  })});
+  // settle
+  keys.push({p:1.0, P:mk({
+    pelvis:[0,-0.12,0,-0.02], spine:[-0.08,-0.1,0], rib:[0,-0.05,0], neck:[0,0], head:[0,0],
+    lS:[-0.2,0,-0.25], lE:[0.4], rS:[0.2,-0.3,0.2], rE:[0.6],
+    lH:[-0.35,0,0], lK:[-0.35], rH:[0.3,0,0], rK:[-0.25]
+  })});
+  return keys;
+}
+let KEYS=makeKeys();
+function samplePose(p){
+  if(p<=KEYS[0].p) return clonePose(KEYS[0].P);
+  if(p>=KEYS[KEYS.length-1].p) return clonePose(KEYS[KEYS.length-1].P);
+  for(let i=0;i<KEYS.length-1;i++){
+    const a=KEYS[i], b=KEYS[i+1];
+    if(p>=a.p && p<=b.p){
+      const t=smooth(a.p,b.p,p); const P={};
+      POSE_KEYS.forEach(k=>{ const A=a.P[k], B=b.P[k]; const arr=new Array(A.length); for(let j=0;j<A.length;j++) arr[j]=lerp(A[j],B[j],t); P[k]=arr; });
+      return P;
+    }
+  }
+  return clonePose(KEYS[0].P);
+}
+function clonePose(S){ const P={}; POSE_KEYS.forEach(k=>P[k]=S[k].slice()); return P; }
+
+function poseAthlete(p){
+  const P=samplePose(p);
+  // procedural running legs during approach
+  const aw=1-smooth(0.16,0.30,p);
+  if(aw>0.001){
+    const th=p*2*Math.PI*3.2 + 1.2;
+    const sL=Math.sin(th), sR=Math.sin(th+Math.PI);
+    P.lH[0]=lerp(P.lH[0],0.55*sL,aw); P.rH[0]=lerp(P.rH[0],0.55*sR,aw);
+    P.lK[0]=lerp(P.lK[0],-(0.25+0.85*(0.5+0.5*Math.sin(th+1.3))),aw);
+    P.rK[0]=lerp(P.rK[0],-(0.25+0.85*(0.5+0.5*Math.sin(th+Math.PI+1.3))),aw);
+    P.pelvis[3]+=aw*0.03*Math.abs(Math.cos(th));
+    P.lS[0]=P.lS[0]-aw*0.3*sR;
+  }
+  J.pelvis.position.y=0.985+P.pelvis[3];
+  J.pelvis.rotation.set(P.pelvis[0],P.pelvis[1],P.pelvis[2]);
+  J.spine.rotation.set(P.spine[0],P.spine[1],P.spine[2]);
+  J.rib.rotation.set(P.rib[0],P.rib[1],P.rib[2]);
+  J.neck.rotation.set(P.neck[0],P.neck[1],0);
+  J.head.rotation.set(P.head[0],P.head[1],0);
+  J.lSh.rotation.set(P.lS[0],P.lS[1],P.lS[2]);
+  J.lEl.rotation.set(P.lE[0],0,0);
+  J.rSh.rotation.set(P.rS[0],P.rS[1],P.rS[2]);
+  J.rEl.rotation.set(P.rE[0],0,0);
+  J.lHip.rotation.set(P.lH[0],P.lH[1],P.lH[2]);
+  J.lKn.rotation.set(P.lK[0],0,0);
+  J.rHip.rotation.set(P.rH[0],P.rH[1],P.rH[2]);
+  J.rKn.rotation.set(P.rK[0],0,0);
+}
+
+const _v1=new THREE.Vector3(), _v2=new THREE.Vector3(), _v3=new THREE.Vector3(), _q1=new THREE.Quaternion();
+const Z_AXIS=new THREE.Vector3(0,0,1);
+function updateHeldJavelin(p){
+  J.root.updateMatrixWorld(true);
+  const hp=new THREE.Vector3(); J.rHand.getWorldPosition(hp);
+  const ep=new THREE.Vector3(); J.rEl.getWorldPosition(ep);
+  const fore=hp.clone().sub(ep);
+  if(fore.lengthSq()<1e-10) fore.set(0,-1,0); fore.normalize();
+  const w=smooth(0.62,0.735,p);
+  const pitch=lerp(-0.07+D.point*0.10, 0.05, w);
+  const fwd=new THREE.Vector3(0,Math.sin(pitch),Math.cos(pitch));
+  const dir=fwd.lerp(fore,w);
+  if(dir.lengthSq()<1e-8) dir.copy(fwd); dir.normalize();
+  heldJavelin.position.copy(hp);
+  heldJavelin.quaternion.setFromUnitVectors(Z_AXIS,dir);
+  return {pos:hp, dir};
+}
+
+/* ------------------------------ PHYSICS ------------------------------ */
+const PHY={m:0.8,A:0.006,rho:1.2,g:9.81};
+function simulate(th, dt, record){
+  dt=dt||0.005; record=(record!==false);
+  const a=th.angle*DEG;
+  let x=0,y=th.h, vx=th.v*Math.cos(a), vy=th.v*Math.sin(a);
+  let pitch=a+th.point*10*DEG;
+  const pts=record?[]:null;
+  let apex=th.h, t=0, guard=0;
+  if(record) pts.push({x,y,pitch,t,vx,vy});
+  while(guard++<8000){
+    const wrx=vx-th.wind, wry=vy;
+    const vr=Math.max(0.01,Math.hypot(wrx,wry));
+    const vdir=Math.atan2(wry,wrx);
+    let aoa=pitch-vdir; aoa=Math.atan2(Math.sin(aoa),Math.cos(aoa));
+    const q=0.5*PHY.rho*vr*vr*PHY.A;
+    const Cl=clamp(2.6*aoa,-0.5,0.95), Cd=0.7;
+    const drag=q*Cd, lift=q*Cl;
+    const ax=(-drag*wrx/vr - lift*Math.sin(vdir))/PHY.m;
+    const ay=(-drag*wry/vr + lift*Math.cos(vdir))/PHY.m - PHY.g;
+    pitch += clamp(2.6*(vdir-pitch),-6,6)*dt;
+    vx+=ax*dt; vy+=ay*dt; x+=vx*dt; y+=vy*dt; t+=dt;
+    if(record) pts.push({x,y,pitch,t,vx,vy});
+    if(y>apex) apex=y;
+    if(y<=0 && t>0.05) break;
+  }
+  return {pts, range:x, apex, t, impactAngle:pitch, dt};
+}
+function approachSpeed(){ return 4.5+5.0*D.approach; }
+function releaseSpeed(){
+  const as=approachSpeed();
+  let v=10+1.9*as*(0.6+0.4*D.block);
+  v*=(0.88+0.12*D.impulse)*(0.87+0.13*D.hipDrive)*(0.90+0.10*D.lateArm)*(0.92+0.08*D.withdrawal)*(0.95+0.05*D.plant);
+  const mismatch=Math.max(0, as-(5.6+2.6*D.block));
+  v*=1-0.065*mismatch;
+  return v;
+}
+function plantOffset(){ return 2.0-1.75*D.plantSpot; }
+function rootZAt(p){
+  const pRel=S.pRel, plantZ=-plantOffset(), startZ=plantZ-8.6;
+  if(p<=pRel){ const e=clamp01(p/pRel); return startZ+8.4*(1-Math.pow(1-e,1.5)); }
+  const f=(p-pRel)/(1-pRel);
+  const adv=0.35+0.5*(0.4+0.6*D.approach)*(1-0.65*D.block);
+  return plantZ-0.2+adv*f;
+}
+function isFoulByFootwork(){ return rootZAt(1)>0.15; }
+function computeRelease(){
+  return {
+    v:releaseSpeed(),
+    h:1.62+0.20*D.block+0.05*D.hipDrive,
+    zRel:rootZAt(S.pRel)+0.55+0.25*D.block,
+    angle:D.releaseAngle, point:D.point, wind:D.wind
+  };
+}
+function markForAngle(angleDeg){
+  const th=computeRelease(); th.angle=angleDeg;
+  const r=simulate(th,0.01,false);
+  return th.zRel+r.range;
+}
+function findOptimal(){
+  let best=-1,bestA=D.releaseAngle;
+  for(let a=20;a<=50.001;a+=0.25){ const d=markForAngle(a); if(d>best){best=d;bestA=a;} }
+  return {angle:bestA, mark:best};
+}
+
+/* ------------------------------ STATE ------------------------------ */
+const S={
+  mode:'ready',        // ready | throwing | air | result
+  t:0, tRel:1.4, pRel:0.74, followDur:0.8,
+  speed:1, cam:'follow', zoom:1, userCam:false,
+  p:0, flight:null, flightObjs:[], foul:false, result:null, sweep:null
+};
+const flightGroup=new THREE.Group(); scene.add(flightGroup);
+function disposeTree(o){
+  o.traverse(n=>{ if(n.geometry) n.geometry.dispose();
+    if(n.material){ const ms=Array.isArray(n.material)?n.material:[n.material]; ms.forEach(m=>{ if(m.map) m.map.dispose(); m.dispose(); }); } });
+  if(o.parent) o.parent.remove(o);
+}
+function clearFlight(){
+  while(flightGroup.children.length){ disposeTree(flightGroup.children[0]); }
+  S.flightObjs=[];
+}
+const TRAIL_MAX=3000;
+const trailGeo=new THREE.BufferGeometry();
+trailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(TRAIL_MAX*3),3));
+trailGeo.setDrawRange(0,0);
+const trailLine=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.95}));
+trailLine.frustumCulled=false; flightGroup.add(trailLine);
+
+function resetThrow(){
+  clearFlight(); S.flightObjs.push(trailLine);
+  if(trailLine.parent!==flightGroup) flightGroup.add(trailLine);
+  trailGeo.setDrawRange(0,0);
+  heldJavelin.visible=true;
+  S.mode='ready'; S.t=0; S.p=0; S.flight=null; S.foul=false; S.result=null;
+  const as=approachSpeed(); S.tRel=8.6/Math.max(3,as);
+  poseAthlete(0); J.root.position.set(0,0,rootZAt(0));
+  updateHeldJavelin(0);
+  setStatus('ready'); updateMetrics({mark:0,speed:0,apex:0});
+  $('mMarkBox').classList.remove('foul');
+}
+
+function startThrow(){
+  resetThrow();
+  S.userCam=false;
+  S.mode='throwing'; setStatus('throwing');
+}
+function launch(){
+  const th=computeRelease();
+  J.root.updateMatrixWorld(true);
+  const hand=updateHeldJavelin(S.pRel);
+  S.launchPos=hand.pos.clone();
+  S.launchQuat=heldJavelin.quaternion.clone();
+  S.flight=simulate(th,0.005,true);
+  S.flight.th=th;
+  S.mode='air'; setStatus('air');
+  heldJavelin.visible=false;
+  const fj=buildJavelinMesh(); flightGroup.add(fj); S.flightObjs.push(fj);
+  S.flightMesh=fj; S.flightBlend=0; S.trailCount=0;
+  fj.position.set(0,S.flight.pts[0].y,FOUL_Z+th.zRel);
+  fj.quaternion.copy(S.launchQuat);
+}
+function finishFlight(){
+  const f=S.flight, th=f.th;
+  const last=f.pts[f.pts.length-1];
+  const mark=th.zRel+last.x;
+  S.foul=isFoulByFootwork();
+  // landing marker
+  const mk=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.35,0.035,8,40),new THREE.MeshBasicMaterial({color:S.foul?0xec4899:0x22c55e}));
+  ring.rotation.x=-Math.PI/2; ring.position.y=0.03; mk.add(ring);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(0.33,40),new THREE.MeshBasicMaterial({color:0xe2e8f0,transparent:true,opacity:0.3}));
+  disc.rotation.x=-Math.PI/2; disc.position.y=0.025; mk.add(disc);
+  const lz=FOUL_Z+mark;
+  mk.position.set(0,0,lz); flightGroup.add(mk); S.flightObjs.push(mk);
+  // stuck javelin (tip at impact point)
+  const st=buildJavelinMesh(); const dir=new THREE.Vector3(0,Math.sin(last.pitch),Math.cos(last.pitch)).normalize();
+  st.quaternion.setFromUnitVectors(Z_AXIS,dir);
+  st.position.set(0,0.02,lz).addScaledVector(dir,-1.38);
+  flightGroup.add(st); S.flightObjs.push(st);
+  const lbl=makeLabel(mark.toFixed(2)+' m', S.foul?'#f472b6':'#86efac'); lbl.position.set(0,1.2,lz); flightGroup.add(lbl); S.flightObjs.push(lbl);
+  // reference flag to best mark
+  const flag=world.userData.refFlag;
+  if(mark>flag.position.z-FOUL_Z) flag.position.z=FOUL_Z+mark;
+  S.result={mark, valid:!S.foul};
+  S.mode='result';
+  setStatus(S.foul?'foul':'valid');
+  $('mMarkBox').classList.toggle('foul',S.foul);
+  updateMetrics({mark,speed:th.v,apex:f.apex,final:true});
+}
+function skipToResult(){
+  if(S.mode==='ready') startThrow();
+  if(S.mode==='result') return;
+  if(S.mode==='throwing'){ S.t=S.tRel; S.p=S.pRel; poseAthlete(S.p); launch(); }
+  S.t=S.tRel+S.flight.t+0.02;
+  stepFlight(true);
+}
+
+/* ------------------------------ FLIGHT STEP ------------------------------ */
+const _tp=new THREE.Vector3();
+function stepFlight(final){
+  const f=S.flight, th=f.th, n=f.pts.length;
+  const ft=Math.max(0,S.t-S.tRel);
+  let i=Math.min(n-1, Math.floor(ft/f.dt));
+  if(final) i=n-1;
+  const pt=f.pts[i];
+  // javelin visual
+  const fj=S.flightMesh;
+  if(fj){
+    fj.position.set(0,pt.y,FOUL_Z+th.zRel+pt.x);
+    const dir=_v1.set(0,Math.sin(pt.pitch),Math.cos(pt.pitch));
+    _q1.setFromUnitVectors(Z_AXIS,dir);
+    S.flightBlend=Math.min(1,S.flightBlend+f.dt*14);
+    fj.quaternion.copy(S.launchQuat).slerp(_q1,S.flightBlend);
+  }
+  // trail
+  const stride=5; const upto=Math.floor(i/stride);
+  const arr=trailGeo.attributes.position.array;
+  const cnt=Math.min(TRAIL_MAX,upto+1);
+  for(let k=0;k<cnt;k++){ const q=f.pts[k*stride]; arr[k*3]=0; arr[k*3+1]=q.y; arr[k*3+2]=FOUL_Z+th.zRel+q.x; }
+  trailGeo.attributes.position.needsUpdate=true; trailGeo.setDrawRange(0,cnt);
+  let apex=th.h; for(let k=0;k<=i;k+=10) if(f.pts[k].y>apex) apex=f.pts[k].y;
+  updateMetrics({mark:th.zRel+pt.x, speed:Math.hypot(pt.vx,pt.vy), apex});
+  if(final || ft>=f.t) finishFlight();
+}
+
+/* ------------------------------ CAMERA ------------------------------ */
+const _focus=new THREE.Vector3(), _des=new THREE.Vector3(), _tgt=new THREE.Vector3();
+function athleteFocus(out){
+  J.rib.getWorldPosition(out); out.y+=0.15;
+  return out;
+}
+function javelinState(){
+  if(S.flightMesh && (S.mode==='air'||S.mode==='result')){
+    const f=S.flight, n=f.pts.length, i=Math.min(n-1,Math.max(0,Math.floor(Math.max(0,S.t-S.tRel)/f.dt)));
+    const p=f.pts[i];
+    return {pos:new THREE.Vector3(0,p.y,FOUL_Z+f.th.zRel+p.x), vx:p.vx, vy:p.vy};
+  }
+  return {pos:heldJavelin.position.clone(), vx:0, vy:0};
+}
+function updateCamera(dt){
+  const flying=(S.mode==='air'||S.mode==='result');
+  if(flying){
+    const js=javelinState();
+    const sp=Math.hypot(js.vx,js.vy);
+    _focus.copy(js.pos);
+    if(S.mode==='air' && sp>0.5){ _focus.z+=clamp(js.vx*0.05,0.2,1.0); _focus.y=Math.max(1.3,_focus.y); }
+  } else athleteFocus(_focus);
+  _tgt.copy(_focus);
+  const z=S.zoom;
+  switch(S.cam){
+    case 'side':    _des.set(_focus.x+9*z,_focus.y+1.6*z,_focus.z); break;
+    case 'behind':  _des.set(_focus.x+0.3,_focus.y+1.4*z,_focus.z-6.5*z); break;
+    case 'down':    _des.set(_focus.x,_focus.y+13*z,_focus.z-15*z); break;
+    case 'over':    _des.set(_focus.x,_focus.y+15*z,_focus.z+0.02); break;
+    default: { // follow / flight
+      if(flying) _des.set(_focus.x+0.5*z,_focus.y+1.35*z,_focus.z-4.8*z);
+      else _des.set(_focus.x-1.9*z,_focus.y+0.85*z,_focus.z-2.4*z);
+    }
+  }
+  const asp=camera.aspect||1.6;
+  if(asp<1.35){ const fs=clamp(1.35/asp,1,2.3); _des.x=_focus.x+(_des.x-_focus.x)*fs; _des.y=_focus.y+(_des.y-_focus.y)*fs; _des.z=_focus.z+(_des.z-_focus.z)*fs; }
+  const k=flying?4.5:4.0;
+  const a=1-Math.exp(-k*dt), at=1-Math.exp(-(flying?6:7)*dt);
+  controls.target.lerp(_tgt,at);
+  if(!S.userCam){
+    if(S.snapCam){ camera.position.copy(_des); S.snapCam=false; }
+    else camera.position.lerp(_des,a);
+  }
+  controls.update();
+}
+controls.addEventListener('start',()=>{ S.userCam=true; });
+
+/* ------------------------------ GUIDES UPDATE ------------------------------ */
+function updateGuides(){
+  const showCG=$('gCG').checked, showAx=$('gAxis').checked;
+  cgLine.visible=cgMarker.visible=showCG; axisLine.visible=showAx;
+  if(showCG){
+    const p=new THREE.Vector3(); J.pelvis.getWorldPosition(p);
+    const c=new THREE.Vector3(); J.rib.getWorldPosition(c);
+    const cg=p.clone().lerp(c,0.35); cg.y=p.y*0.55+c.y*0.45;
+    const arr=cgLine.geometry.attributes.position.array;
+    arr[0]=cg.x; arr[1]=0.02; arr[2]=cg.z; arr[3]=cg.x; arr[4]=cg.y+0.6; arr[5]=cg.z;
+    cgLine.geometry.attributes.position.needsUpdate=true; cgLine.computeLineDistances();
+    cgMarker.position.copy(cg);
+  }
+  if(showAx){
+    const jv=(S.flightMesh && (S.mode==='air'||S.mode==='result'))?S.flightMesh:heldJavelin;
+    const a=jv.position.clone(), d=_v2.set(0,0,1).applyQuaternion(jv.quaternion).normalize();
+    const arr=axisLine.geometry.attributes.position.array;
+    const p1=a.clone().addScaledVector(d,-1.9), p2=a.clone().addScaledVector(d,1.9);
+    arr[0]=p1.x;arr[1]=p1.y;arr[2]=p1.z;arr[3]=p2.x;arr[4]=p2.y;arr[5]=p2.z;
+    axisLine.geometry.attributes.position.needsUpdate=true;
+  }
+}
+
+/* ------------------------------ HUD / METRICS ------------------------------ */
+function setStatus(mode){
+  $('pReady').classList.toggle('on',mode==='ready');
+  $('pThrow').classList.toggle('on',mode==='throwing');
+  $('pAir').classList.toggle('on',mode==='air');
+  $('pValid').classList.toggle('valid',mode==='valid');
+  $('pValid').classList.toggle('foul',mode==='foul');
+  $('pValid').lastChild.textContent = mode==='foul'?'FOUL':'VALID';
+}
+function updateWind(){
+  const w=D.wind;
+  const txt = Math.abs(w)<0.05 ? 'ลมนิ่ง 0.0 m/s' : (w>0? 'ลมหลัง (Tailwind) +'+w.toFixed(1)+' m/s' : 'ลมต้าน (Headwind) '+w.toFixed(1)+' m/s');
+  $('windTxt').textContent=txt;
+  $('windArrow').style.transform = w>=0?'rotate(0deg)':'rotate(180deg)';
+  $('windArrow').style.color = w>=0?'#22c55e':'#ec4899';
+}
+let metricCache={};
+function updateMetrics(m){
+  const mk=$('mMark');
+  if(m.final && S.foul){ mk.innerHTML='FOUL'; }
+  else mk.innerHTML=(m.mark||0).toFixed(2)+'<small>m</small>';
+  $('mSpeed').innerHTML=(m.speed||0).toFixed(1)+'<small>m/s</small>';
+  $('mAngle').innerHTML=D.releaseAngle.toFixed(1)+'<small>°</small>';
+  $('mApex').innerHTML=(m.apex||0).toFixed(1)+'<small>m</small>';
+}
+
+/* ------------------------------ COACHING ------------------------------ */
+function phaseInfo(){
+  if(S.mode==='ready') return {n:'READY', c:'ตั้งท่าเตรียมพร้อม ปรับตัวเลื่อนแล้วกด “จำลองการพุ่ง”'};
+  if(S.mode==='air'||S.mode==='result'){
+    const f=S.flight, th=f?f.th:null;
+    if(!th) return {n:'FLIGHT',c:''};
+    let verdict;
+    if(S.mode==='result') verdict = S.foul? 'ฟาวล์ — เท้าวิ่งผ่านเส้นฟาวล์ในจังหวะ reverse step ลด Approach หรือเพิ่ม Block / ถอยจุดปลูกเท้า' : 'ถูกต้อง (VALID) — ระยะวัดจากเส้นฟาวล์';
+    else verdict='ทวนกำลังบิน — ติดตามเส้นวิถี (trail) และจุดตก';
+    return {n:'FLIGHT · '+(th.angle).toFixed(1)+'°', c:'Velocity '+th.v.toFixed(1)+' m/s · '+verdict};
+  }
+  const p=S.p;
+  if(p<0.16) return {n:'1 · Approach & Withdrawal', c:'วิ่งเข้าตรงทางวิ่ง แขนขวาดึงทวนถอยหลังตรงแนวไหล่-แขน (ไม่หักแขนไปข้างหลังตัว) แขนซ้ายนำเพื่อทรงตัว'};
+  if(p<0.34) return {n:'2 · Impulse Stride (Crossover)', c:'ก้าว Crossover สั้น ควบคุมศีรษะให้สูง ลำตัวเริ่มเอนหลัง และหมุนสะโพกซ้ายเปิดรับการปลูกเท้า (Perpetuation)'};
+  if(p<0.5)  return {n:'2 · Impulse Stride · trunk lean', c:'ลำตัวเอนหลัง 20°–30° เทียบแนว CG สะโพกเริ่มนำไหล่ แขนขวาค้างด้านหลัง'};
+  if(p<0.66) return {n:'3 · Plant & Block', c:'เท้าซ้ายปลูกหน้าระนาบสะโพก เข่ายึด firmly — Block ต่ำจะยุบตัวและจุดปล่อยต่ำลง (ดู Block slider)'};
+  if(p<0.73) return {n:'4 · Hip-to-Shoulder Separation (Bow/C)', c:'สะโพกหมุนนำไหล่ สร้างแรงยืดตัวแบบ C-position สะโพก-ไหล่ห่างกัน (scaled by Hip Drive) ทวนยังอยู่ด้านหลัง'};
+  if(p<0.8)  return {n:'5 · High-Elbow Whip Release', c:'อกเหยียดขึ้นเปิดหันหน้าเป้าหมาย ศอกสูงนำ แล้วสะบัดแขนขวาผ่านศีรษะ (Late arm whip) ปล่อยที่มุม ' + D.releaseAngle.toFixed(1)+'°'};
+  return {n:'6 · Reverse Follow-Through', c:'หลังปล่อย บิดลำตัวต่อแล้วทำ reverse step เพื่อเบรก ไม่หยุดแข็ง — ระวังเท้าผ่านเส้นฟาวล์'};
+}
+function coach(){
+  const items=[];
+  const as=approachSpeed();
+  const cap=5.6+2.6*D.block;
+  if(as>cap+0.2) items.push({s:(as-cap)/2.6*1.35, t:'Approach เร็วเกิน Block', b:'ความเร็ววิ่งเข้า '+as.toFixed(1)+' m/s สูงกว่าความสามารถ Block ('+D.block.toFixed(2)+') ทำให้ขาหน้ายุบ พลังงานรั่วก่อนถึงแขน',
+    d:'Drill: Sprint 5 ก้าว + ปลูกเท้าแข็ง หยุดใน 1 ก้าว โดยไม่ให้สะโพกทรุดลง ค่อยๆ เพิ่มความเร็วเมื่อ Block รับได้'});
+  if(D.hipDrive<0.7) items.push({s:(0.7-D.hipDrive)*1.15, t:'Hip Drive น้อย — สะโพกกับไหล่เปิดพร้อมกัน', b:'ช่วง Bow/C สะโพกหมุนนำไม่พอ ทำให้ไหล่เปิดมาก่อน ใช้พลังลำตัวได้ไม่เต็ม',
+    d:'Drill: Med-ball / javelin backward throws ย้ำการหมุนสะโพกก่อน แล้วสะบัดไหล่ตาม (hip → shoulder sequence) 8–10 ครั้ง'});
+  if(D.lateArm<0.7) items.push({s:(0.7-D.lateArm)*1.0, t:'Late Arm — แขนขวาออกก่อนเวลา', b:'แขนรีบดึงเข้าหาเป้าหมายพร้อมลำตัว แทนที่จะค้างไว้ด้านหลังแล้วสะบัดผ่านศีรษะในจังหวะสุดท้าย',
+    d:'Drill: standing throws โดยนับ “hold” ก่อนสะบัด 1 ครั้ง สังเกตว่าศอกยังสูงและทวนยังอยู่หลังไหล่จนอกเปิด'});
+  if(D.withdrawal<0.65) items.push({s:(0.65-D.withdrawal)*0.95, t:'Withdrawal ไม่เต็ม', b:'ดึงทวนไม่สุดแนวไหล่ ทำให้เส้นทางสะบัดสั้นลงและผิดทิศ (ควรตรงแนวแขน ไม่หักไปข้างหลังตัว)',
+    d:'Drill: run-up walkovers ช้า เน้นจบที่ไหล่ขวาเปิด ทวนขนานพื้น มือสูงระดับศีรษะ'});
+  if(D.impulse<0.7) items.push({s:(0.7-D.impulse)*0.85, t:'Impulse Stride / Crossover ยังไม่ชัด', b:'ก้าวกระตุ้นไม่แรงพอหรือลำตัวเอนหลังไม่พอ ทำให้ momentum ต่อเนื่องเข้าการปลูกเท้าไม่ดี',
+    d:'Drill: rhythm crossover 3 ก้าว + plant ทำเครื่องหมายก้าวบนทางวิ่ง แล้วซ้ำให้จังหวะ “ต๊ะ…ต๊ะ-ตุ้ม”'});
+  if(D.plant<0.7) items.push({s:(0.7-D.plant)*0.8, t:'Plant อ่อน', b:'เท้าซ้ายแตะพื้นไม่หนักแน่น จุดปลูกไม่หน้าระนาบสะโพก',
+    d:'Drill: แบ่งคู่ plant-and-block เดินตรง 10 m เน้นส้นเท้าเหยียบก่อนฝ่าเท้า แล้วเข่ายืด'});
+  const opt=findOptimal();
+  const diff=D.releaseAngle-opt.angle;
+  if(Math.abs(diff)>2.5) items.push({s:Math.min(1,Math.abs(diff)/8), t:'Release Angle ไม่เหมาะสมกับเงื่อนไขลม',
+    b:'มุมปัจจุบัน '+D.releaseAngle.toFixed(1)+'° แต่ที่ระยะไกลที่สุดในเงื่อนไขนี้คือ '+opt.angle.toFixed(1)+'° ('+(diff>0?'สูงเกินไป':'ต่ำเกินไป')+')',
+    d:'Drill: ปล่อยทวนคู่ขนานกับพื้นแนว 35°–40° ที่ลงท้ายยืดแขนขึ้นผ่านศีรษะ ไม่เหวี่ยงลงต่ำหรือชี้ฟ้าสูง'});
+  if(D.wind<-0.5 && D.point<0.25) items.push({s:0.45, t:'ลมต้าน: AoA ต่ำเกินไป', b:'ลมต้าน '+D.wind.toFixed(1)+' m/s ทวนควรกระดกปลายขึ้นเล็กน้อยเพื่อเพิ่มแรงยก (lift)',
+    d:'Drill: ปล่อยด้วยการเหวี่ยงผ่านศีรษะแนวสูงขึ้นเล็กน้อย และดันทวนผ่านลม (tip up)'});
+  if(D.wind>0.5 && D.point>0.4) items.push({s:0.4, t:'ลมหลังแรง: อย่ากระดกปลายมาก', b:'ลมหลัง '+D.wind.toFixed(1)+' m/s การกระดกปลายมากเกินจะเพิ่ม drag/ลอยช้า ระยะอาจลด',
+    d:'Drill: ปล่อยทวนตรงแนววิถี ให้ tip ตามทิศการเคลื่อนที่ ลด Angle of Attack'});
+  items.sort((a,b)=>b.s-a.s);
+  const top=items[0];
+  if(!top || top.s<0.22){
+    $('coachTitle').textContent='ท่าทางสมดุลดี — หาจุดเล็กๆ ต่อ';
+    $('coachText').textContent='ค่าทางเทคนิคอยู่ในเกณฑ์ดี ลองปรับ Release Angle ไปที่ '+opt.angle.toFixed(1)+'° หรือทดลอง Wind เพื่อดูผลต่อระยะ';
+    $('coachDrill').textContent='Tip: กด “หามุมที่ดีที่สุดอัตโนมัติ” เพื่อดูกราฟระยะทางเต็มช่วง 20°–50°';
+  } else {
+    $('coachTitle').textContent=top.t;
+    $('coachText').textContent=top.b;
+    $('coachDrill').textContent=top.d;
+  }
+}
+
+/* ------------------------------ CHART ------------------------------ */
+const chartCv=$('chart'), cctx=chartCv.getContext('2d');
+let chartData=null;
+function computeChart(){
+  const arr=[];
+  for(let a=20;a<=50.001;a+=1) arr.push({a, d:markForAngle(a)});
+  chartData=arr;
+}
+function drawChart(opt){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const W=chartCv.clientWidth||320, H=175;
+  if(chartCv.width!==Math.floor(W*dpr)){ chartCv.width=Math.floor(W*dpr); chartCv.height=H*dpr; }
+  cctx.setTransform(dpr,0,0,dpr,0,0);
+  cctx.clearRect(0,0,W,H);
+  if(!chartData) return;
+  const padL=34,padR=10,padT=10,padB=22;
+  let dmin=Infinity,dmax=-Infinity; chartData.forEach(p=>{dmin=Math.min(dmin,p.d);dmax=Math.max(dmax,p.d);});
+  dmin=Math.floor((dmin-2)/5)*5; dmax=Math.ceil((dmax+2)/5)*5; if(dmax-dmin<10) dmax=dmin+10;
+  const X=a=>padL+(a-20)/30*(W-padL-padR), Y=d=>padT+(1-(d-dmin)/(dmax-dmin))*(H-padT-padB);
+  cctx.strokeStyle='#1e293b'; cctx.lineWidth=1; cctx.fillStyle='#64748b'; cctx.font='10px sans-serif';
+  for(let d=dmin; d<=dmax; d+=5){ cctx.beginPath(); cctx.moveTo(padL,Y(d)); cctx.lineTo(W-padR,Y(d)); cctx.stroke(); cctx.fillText(d+'', 4, Y(d)+3); }
+  for(let a=20;a<=50;a+=10){ cctx.beginPath(); cctx.moveTo(X(a),padT); cctx.lineTo(X(a),H-padB); cctx.stroke(); cctx.fillText(a+'°', X(a)-8, H-7); }
+  // curve
+  cctx.beginPath(); chartData.forEach((p,i)=>{ const x=X(p.a), y=Y(p.d); i?cctx.lineTo(x,y):cctx.moveTo(x,y); });
+  cctx.strokeStyle='#38bdf8'; cctx.lineWidth=2.2; cctx.stroke();
+  cctx.lineTo(X(50),Y(dmin)); cctx.lineTo(X(20),Y(dmin)); cctx.closePath();
+  cctx.fillStyle='rgba(56,189,248,0.10)'; cctx.fill();
+  // current
+  const cur=markForAngle(D.releaseAngle);
+  cctx.fillStyle='#ec4899'; cctx.beginPath(); cctx.arc(X(D.releaseAngle),Y(cur),5,0,Math.PI*2); cctx.fill();
+  cctx.strokeStyle='rgba(236,72,153,.5)'; cctx.beginPath(); cctx.moveTo(X(D.releaseAngle),Y(cur)); cctx.lineTo(X(D.releaseAngle),Y(dmin)); cctx.stroke();
+  // optimum
+  if(opt){ cctx.fillStyle='#22c55e'; cctx.beginPath(); cctx.arc(X(opt.angle),Y(opt.mark),5,0,Math.PI*2); cctx.fill();
+    cctx.fillStyle='#86efac'; cctx.font='bold 11px sans-serif';
+    cctx.fillText(opt.angle.toFixed(1)+'° · '+opt.mark.toFixed(1)+' m', clamp(X(opt.angle)-30,padL,W-100), clamp(Y(opt.mark)-8,padT+10,H-padB));
+  }
+}
+
+/* ------------------------------ EVENTS ------------------------------ */
+let chartTimer=null;
+function onDialsChanged(k){
+  KEYS=makeKeys();
+  if(k==='wind') updateWind();
+  clearTimeout(chartTimer);
+  chartTimer=setTimeout(()=>{ computeChart(); drawChart(findOptimal()); coach(); },40);
+  if(S.mode==='result'){ /* keep result until replay */ }
+  if(S.mode==='ready'){ poseAthlete(0); J.root.position.set(0,0,rootZAt(0)); updateHeldJavelin(0); }
+  updateMetrics({mark:0,speed:0,apex:0});
+  S.tRel=8.6/Math.max(3,approachSpeed());
+}
+$('btnThrow').addEventListener('click',()=>startThrow());
+$('btnReplay').addEventListener('click',()=>{ startThrow(); });
+$('btnSkip').addEventListener('click',()=>skipToResult());
+$('btnZoomIn').addEventListener('click',()=>{ S.zoom=clamp(S.zoom*0.8,0.35,2.5); });
+$('btnZoomOut').addEventListener('click',()=>{ S.zoom=clamp(S.zoom*1.25,0.35,2.5); });
+$('camGrp').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-cam]'); if(!b) return;
+  S.cam=b.dataset.cam; S.userCam=false; S.snapCam=false;
+  [...$('camGrp').querySelectorAll('button')].forEach(x=>x.classList.toggle('active',x===b));
+});
+$('spdGrp').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-speed]'); if(!b) return;
+  S.speed=parseFloat(b.dataset.speed);
+  [...$('spdGrp').querySelectorAll('button')].forEach(x=>x.classList.toggle('active',x===b));
+});
+$('btnOpt').addEventListener('click',()=>{
+  if(S.sweep){ cancelAnimationFrame(S.sweep); S.sweep=null; }
+  const opt=findOptimal();
+  const t0=performance.now(), from=20, to=opt.angle;
+  function anim(now){
+    const t=clamp01((now-t0)/1100);
+    D.releaseAngle=Math.round(lerp(from,to,t)*2)/2; syncSlider('releaseAngle'); drawChart(opt);
+    if(t<1){ S.sweep=requestAnimationFrame(anim); }
+    else { S.sweep=null; D.releaseAngle=opt.angle; syncSlider('releaseAngle'); computeChart(); drawChart(opt); updateMetrics({mark:0,speed:0,apex:0}); coach(); startThrow(); }
+  }
+  // first sweep the full range to "plot" the curve, then settle at optimum
+  D.releaseAngle=20; syncSlider('releaseAngle');
+  S.sweep=requestAnimationFrame(anim);
+});
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space' && document.activeElement.tagName!=='INPUT'){ e.preventDefault(); startThrow(); }
+});
+window.addEventListener('resize',()=>{
+  renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
+  camera.aspect=viewport.clientWidth/Math.max(1,viewport.clientHeight); camera.updateProjectionMatrix();
+  drawChart(findOptimal());
+});
+if(window.ResizeObserver){
+  new ResizeObserver(()=>{
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
+    camera.aspect=viewport.clientWidth/Math.max(1,viewport.clientHeight); camera.updateProjectionMatrix();
+  }).observe(viewport);
+}
+
+/* ------------------------------ MAIN LOOP ------------------------------ */
+function step(dt){
+  const dp=dt*S.speed;
+  if(S.mode==='throwing'){
+    S.t+=dp;
+    S.p=S.pRel*Math.min(1,S.t/S.tRel);
+    poseAthlete(S.p);
+    J.root.position.set(0,0,rootZAt(S.p));
+    updateHeldJavelin(S.p);
+    if(S.t>=S.tRel){ launch(); }
+  } else if(S.mode==='air'){
+    S.t+=dp;
+    const f=(S.t-S.tRel)/S.followDur;
+    S.p=lerp(S.pRel,1,clamp01(f));
+    poseAthlete(S.p);
+    J.root.position.set(0,0,rootZAt(S.p));
+    J.root.updateMatrixWorld(true);
+    stepFlight(false);
+  } else if(S.mode==='ready'){
+    J.root.position.set(0,0,rootZAt(0));
+  }
+  // phase card + coach occasionally
+  const pi=phaseInfo(); $('phaseName').textContent=pi.n; $('phaseCue').textContent=pi.c;
+  if((step.coachT=(step.coachT||0)+dt)>0.5){ step.coachT=0; coach(); if(!chartTimer) drawChart(findOptimal()); }
+  updateCamera(dt);
+  updateGuides();
+}
+resetThrow();
+computeChart(); drawChart(findOptimal()); coach(); updateWind();
+S.snapCam=true;
+// initial camera
+J.root.updateMatrixWorld(true);
+camera.position.set(-2.7,2.6,rootZAt(0)-4);
+controls.target.set(0,1.2,rootZAt(0));
+
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=clamp((now-last)/1000,0,0.05); last=Math.max(last,now);
+  step(dt);
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+}
+</script>
+<script>
+/* ===================== Library loader with CDN fallback ===================== */
+(function(){
+  var THREE_SRC=[
+    'https://unpkg.com/three@0.128.0/build/three.min.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+  ];
+  var ORBIT_SRC=[
+    'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js',
+    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/controls/OrbitControls.js'
+  ];
+  function loadScript(u){return new Promise(function(res,rej){var s=document.createElement('script');s.src=u;s.async=true;s.onload=function(){res(true);};s.onerror=function(){s.parentNode&&s.parentNode.removeChild(s);rej(new Error('load fail '+u));};document.head.appendChild(s);});}
+  async function loadFirst(list){for(var i=0;i<list.length;i++){try{await loadScript(list[i]);if(i===0||true){if(list===THREE_SRC&&window.THREE)return true;if(list===ORBIT_SRC&&window.THREE&&THREE.OrbitControls)return true;}}catch(e){} } return false;}
+  function fail(txt){
+    var ov=document.getElementById('overlay');
+    document.getElementById('ovTitle').textContent='ไม่สามารถโหลดไลบรารี 3D ได้';
+    document.getElementById('ovText').textContent=txt||'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วรีเฟรชหน้า (Three.js r128 + OrbitControls จาก CDN)';
+    ov.classList.add('show');
+  }
+  (async function(){
+    try{
+      var okT=await loadFirst(THREE_SRC);
+      if(!window.THREE){fail();return;}
+      if(!THREE.OrbitControls){ await loadFirst(ORBIT_SRC); }
+      if(!THREE.OrbitControls){fail('โหลด OrbitControls ไม่สำเร็จ กรุณารีเฟรชหน้า');return;}
+      try{ startJavelinApp(); }
+      catch(err){ console.error(err); fail('เกิดข้อผิดพลาดระหว่างเริ่มระบบ 3D: '+err.message); }
+    }catch(e){ fail(); }
+  })();
+})();
+</script>
+</body>
+</html>
